@@ -80,7 +80,8 @@ export function MainView({ lang }: { lang: Lang }) {
   const m = MAIN[lang];
   const path = langPath(undefined, lang);
   return (
-    <main lang={lang} className="relative min-h-screen pt-3">
+    // data-clarity-unmask: years and subject numbers matter on this page; the contact form keeps its own data-clarity-mask.
+    <main lang={lang} className="relative min-h-screen pt-3" data-clarity-unmask="true">
       <JsonLd path={path} name={m.title} description={m.description} papers={ORDERED} crumbs={[{ name: m.crumb, path }]} withFaq lang={lang} />
       <SscLibrary email={profile.contact.email} lang={lang} altHref={langPath(undefined, lang === "mr" ? "en" : "mr")} />
       <PaperMatrix lang={lang} />
@@ -114,7 +115,8 @@ export function LandingView({ slug, lang }: { slug: string; lang: Lang }) {
   const papers = papersInScope(l.scope).sort((a, b) => (b.year ?? 0) - (a.year ?? 0));
   const mr = lang === "mr";
   return (
-    <main lang={lang} className="relative min-h-screen pt-3">
+    // data-clarity-unmask: years and subject numbers matter on this page; the contact form keeps its own data-clarity-mask.
+    <main lang={lang} className="relative min-h-screen pt-3" data-clarity-unmask="true">
       <JsonLd
         path={path}
         name={landingTitle(l, lang)}
