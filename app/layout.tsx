@@ -5,6 +5,9 @@ import { profile } from "@/data/profile";
 import CanvasGlow from "@/components/canvas/CanvasGlow";
 import SmoothScroll from "@/components/canvas/SmoothScroll";
 import { Analytics } from "@vercel/analytics/next";
+import Script from "next/script";
+
+const GTM_ID = "GTM-TJPMQ52V";
 import { SITE_DESCRIPTION, SITE_URL } from "@/lib/site";
 
 const TITLE = `${profile.name} · Data Science & Strategy`;
@@ -51,11 +54,21 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="en" className={fontVars}>
       <body>
+        {/* Google Tag Manager (no-JS fallback) */}
+        <noscript>
+          <iframe src={`https://www.googletagmanager.com/ns.html?id=${GTM_ID}`} height="0" width="0" style={{ display: "none", visibility: "hidden" }} />
+        </noscript>
         <div hidden dangerouslySetInnerHTML={{ __html: `<!--${CONTRACT}-->` }} />
         <CanvasGlow />
         <SmoothScroll>{children}</SmoothScroll>
         {/* Vercel Web Analytics: page views, referrers, countries. No cookies. Turn on in Vercel → Analytics. */}
         <Analytics />
+        {/* Google Tag Manager: loads on every page. GA4 itself is configured inside the GTM container. */}
+        <Script id="gtm" strategy="afterInteractive">{`
+window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}
+gtag('js',new Date());
+(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','${GTM_ID}');
+        `}</Script>
       </body>
     </html>
   );
