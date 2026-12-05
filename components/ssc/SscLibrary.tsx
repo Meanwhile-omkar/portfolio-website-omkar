@@ -903,7 +903,14 @@ function Row({
       <a
         href={href}
         download
-        onClick={() => onDownload(p)}
+        onClick={(e) => {
+          onDownload(p);
+          // The PDFs are on another domain, where browsers ignore `download`; fetch and save it instead.
+          if (href.startsWith("http")) {
+            e.preventDefault();
+            void savePdf(href, p.path.split("/").pop() ?? "paper.pdf");
+          }
+        }}
         className={`relative z-10 shrink-0 whitespace-nowrap rounded-lg px-2 py-2 text-[12px] font-semibold md:px-2.5 md:text-[13px] hover:bg-blue hover:text-white ${saved ? "bg-green text-ink" : "bg-ink text-white"}`}
         aria-label={`${t.download}: ${paperName(p)}`}
       >
@@ -911,4 +918,21 @@ function Row({
       </a>
     </li>
   );
+}
+
+async function savePdf(href: string, name: string) {
+  try {
+    const r = await fetch(href);
+    if (!r.ok) throw new Error(String(r.status));
+    const url = URL.createObjectURL(await r.blob());
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  } catch {
+    window.open(href, "_blank", "noopener");
+  }
 }

@@ -26,12 +26,14 @@ export const ALL = papers as Paper[];
 export const BASE_PATH = "/ssc-board-papers";
 // The page presents itself as its own resource, not as part of the portfolio, so SSC searches land here.
 export const SSC_SITE_NAME = "SSC Board Papers · Maharashtra";
-// PDFs are served from our own domain; next.config.js rewrites this prefix to the papers repo on GitHub Pages.
-export const PDF_PREFIX = `${BASE_PATH}/pdf/`;
+// PDFs are served straight from Cloudflare (free bandwidth) so they never count against Vercel's data transfer.
+// Old /ssc-board-papers/pdf/... links still work: next.config.js redirects them there.
+export const PDF_ORIGIN = "https://ssc-board-papers.paperkitelabs.workers.dev";
+export const PDF_PREFIX = `${PDF_ORIGIN}/`;
 export const PAPERS_REPO = "https://github.com/Meanwhile-omkar/ssc-board-papers";
 
 export const fileHref = (p: Paper) => p.external ?? PDF_PREFIX + p.path.split("/").map(encodeURIComponent).join("/");
-export const fileAbs = (p: Paper) => p.external ?? SITE_URL + fileHref(p);
+export const fileAbs = (p: Paper) => fileHref(p);
 
 const SUBJ = Object.fromEntries(SUBJECTS.map((s) => [s.key, s]));
 

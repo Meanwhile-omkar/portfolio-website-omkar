@@ -3,6 +3,7 @@
 import Script from "next/script";
 import { useEffect } from "react";
 import { tag, track } from "./track";
+import { PDF_PREFIX } from "./data";
 
 // Microsoft Clarity project "SSC Board Papers" (the ID is public; it appears in the page anyway).
 // Loaded only on /ssc-board-papers pages, so the portfolio is not tracked. Override with NEXT_PUBLIC_CLARITY_ID.
@@ -43,7 +44,7 @@ export default function ClarityScript() {
       const a = (e.target as Element | null)?.closest?.("a") as HTMLAnchorElement | null;
       if (!a) return;
       const href = a.getAttribute("href") ?? "";
-      if (href.includes("/ssc-board-papers/pdf/")) {
+      if (href.startsWith(PDF_PREFIX) || href.includes("/ssc-board-papers/pdf/")) {
         const file = decodeURIComponent(href.split("/").pop() ?? "").replace(/\.pdf$/, "");
         const where = a.closest("table") ? "quick_table" : a.closest("#library") ? "paper_list" : "full_list";
         if (!firstPaper) {

@@ -315,7 +315,7 @@ export function QuickPapers({ papers, heading, lang = "en" }: { papers: Paper[];
                   <a href={fileHref(p)} target="_blank" rel="noopener" title={paperName(p)} className="block font-semibold text-blue hover:underline">
                     {mr ? "पहा" : "View"}
                   </a>
-                  <a href={fileHref(p)} download className="mt-0.5 block font-semibold text-blue hover:underline">
+                  <a href={fileHref(p)} download target="_blank" rel="noopener" className="mt-0.5 block font-semibold text-blue hover:underline">
                     {mr ? "डाउनलोड" : "Download"}
                   </a>
                 </td>
