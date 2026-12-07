@@ -139,16 +139,35 @@ const subjectLandings: Landing[] = Object.entries(SUBJECT_SLUGS).map(([key, slug
   };
 });
 
-const mediumLandings: Landing[] = (["Marathi", "English"] as const).map((m) => {
+const mediumLandings: Landing[] = (["Marathi", "English", "Hindi", "Urdu"] as const).map((m) => {
   const mm = MEDIUMS.find((x) => x.key === m)!;
-  const n = count((p) => p.kind === "pyq" && p.medium === m);
-  return {
+  const ps = ALL.filter((p) => p.kind === "pyq" && p.medium === m);
+  const n = ps.length;
+  const base = {
     slug: `${m.toLowerCase()}-medium-question-papers`,
-    group: "medium",
-    scope: { kind: "pyq", medium: m },
+    group: "medium" as const,
+    scope: { kind: "pyq" as const, medium: m },
     title: `SSC ${m} Medium Question Papers PDF – Maharashtra Board Class 10`,
-    description: `Maharashtra SSC ${m} medium board papers (${n} papers) for Algebra, Geometry, Science 1 & 2, History and Geography, plus all language papers. Free PDFs. ${mm.mr} दहावी प्रश्नपत्रिका.`,
     h1: { en: `SSC ${m} medium papers`, mr: `${mm.mr} दहावी प्रश्नपत्रिका` },
+  };
+  // Hindi and Urdu medium: fewer years and subjects, so the text says exactly what is here.
+  if (m === "Hindi" || m === "Urdu") {
+    const years = [...new Set(ps.map((p) => p.year as number))].sort((a, b) => a - b);
+    const span = years.length > 1 ? `${years[0]} to ${years[years.length - 1]}` : String(years[0]);
+    const subjects = SUBJECTS.filter((x) => ps.some((p) => p.subject === x.key));
+    const list = subjects.map((x) => x.en).join(", ");
+    return {
+      ...base,
+      description: `Maharashtra SSC ${m} medium board question papers, ${span} (${n} papers): ${list}. Official board papers, free PDF download, no login. ${mm.mr} दहावी बोर्ड प्रश्नपत्रिका.`,
+      intro: {
+        en: `${n} ${m} medium board papers (${span}): ${list}. Language papers are the same for every medium and are listed too.`,
+        mr: `${mm.mr}: ${n} बोर्ड प्रश्नपत्रिका (${span}): ${subjects.map((x) => x.mr).join(", ")}. भाषा विषयांच्या प्रश्नपत्रिका सर्व माध्यमांसाठी सारख्याच असतात, त्याही दिल्या आहेत.`,
+      },
+    };
+  }
+  return {
+    ...base,
+    description: `Maharashtra SSC ${m} medium board papers (${n} papers) for Algebra, Geometry, Science 1 & 2, History and Geography, plus all language papers. Free PDFs. ${mm.mr} दहावी प्रश्नपत्रिका.`,
     intro: {
       en: `${n} ${m} medium board papers for Maths, Science and Social Science, newest first. Language papers are the same for every medium and are listed too.`,
       mr: `गणित, विज्ञान व सामाजिकशास्त्राच्या ${n} ${mm.mr} बोर्ड प्रश्नपत्रिका, नवीन आधी. भाषा विषयांच्या प्रश्नपत्रिका सर्व माध्यमांसाठी सारख्याच असतात, त्याही दिल्या आहेत.`,
