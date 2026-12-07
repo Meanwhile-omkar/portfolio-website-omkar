@@ -1,11 +1,35 @@
-// Behaviour tracking for the SSC page, sent to Microsoft Clarity (session recordings, heatmaps, funnels).
+// Behaviour tracking for the SSC page, sent to Microsoft Clarity (session recordings, heatmaps, funnels)
+// and to Google Analytics 4 (daily counts that the nightly backup can save).
 // Events become funnel steps in Clarity; tags let you filter recordings (e.g. "medium = Marathi").
 
 type Clarity = ((cmd: string, ...args: unknown[]) => void) & { q?: unknown[] };
 declare global {
   interface Window {
     clarity?: Clarity;
+    dataLayer?: unknown[];
   }
+}
+
+// GA4, through the Google tag that Tag Manager loads. The detail of an event goes into content_id (and
+// search_term for searches): both are built-in GA4 dimensions, so nothing has to be registered in GA4.
+// GA4 counts its own page views, so ours is not sent.
+const GA_SKIP = new Set(["page_view"]);
+function ga(event: string, tags?: Record<string, string | number | undefined>) {
+  if (typeof window === "undefined" || GA_SKIP.has(event)) return;
+  const detail = Object.entries(tags ?? {})
+    .filter(([, v]) => v !== undefined && v !== "")
+    .map(([k, v]) => (Object.keys(tags ?? {}).length === 1 ? String(v) : `${k}=${v}`))
+    .join("; ")
+    .slice(0, 100);
+  const params: Record<string, string> = { content_type: event };
+  if (detail) params.content_id = detail;
+  if (tags?.search_text) params.search_term = String(tags.search_text).slice(0, 100);
+  window.dataLayer = window.dataLayer || [];
+  // gtag only understands the `arguments` object, not an array.
+  (function (..._a: unknown[]) {
+    // eslint-disable-next-line prefer-rest-params
+    window.dataLayer!.push(arguments);
+  })("event", event, params);
 }
 
 // Sessions with these events are always kept as recordings (Clarity otherwise samples).
@@ -25,6 +49,9 @@ function clarity(): Clarity | undefined {
 }
 
 export function track(event: string, tags?: Record<string, string | number | undefined>) {
+  try {
+    ga(event, tags);
+  } catch {}
   const c = clarity();
   if (!c) return;
   try {

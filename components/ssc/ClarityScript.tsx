@@ -45,7 +45,7 @@ export default function ClarityScript() {
       if (!a) return;
       const href = a.getAttribute("href") ?? "";
       if (href.startsWith(PDF_PREFIX) || href.includes("/ssc-board-papers/pdf/")) {
-        const file = decodeURIComponent(href.split("/").pop() ?? "").replace(/\.pdf$/, "");
+        const file = decodeURIComponent((href.split("?")[0].split("/").pop() ?? "")).replace(/\.pdf$/, "");
         const where = a.closest("table") ? "quick_table" : a.closest("#library") ? "paper_list" : "full_list";
         if (!firstPaper) {
           firstPaper = true;

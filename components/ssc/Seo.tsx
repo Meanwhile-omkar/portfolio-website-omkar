@@ -1,7 +1,7 @@
 // Server-rendered SEO pieces for the SSC papers pages: JSON-LD, the "browse by" link hub and the FAQ.
 import { SITE_URL } from "@/lib/site";
 import { profile } from "@/data/profile";
-import { BASE_PATH, LANDINGS, SSC_SITE_NAME, SUBJECT_YEARS, fileAbs, fileHref, landingTitle, langBase, paperName, subjectYearSlug, type Paper } from "./data";
+import { BASE_PATH, LANDINGS, SSC_SITE_NAME, SUBJECT_YEARS, downloadHref, fileAbs, fileHref, landingTitle, langBase, paperName, subjectYearSlug, type Paper } from "./data";
 import { SUBJECTS, type Lang } from "./i18n";
 
 const MR_NAME: Record<string, string> = Object.fromEntries(SUBJECTS.map((s) => [s.key, s.mr]));
@@ -315,7 +315,7 @@ export function QuickPapers({ papers, heading, lang = "en" }: { papers: Paper[];
                   <a href={fileHref(p)} target="_blank" rel="noopener" title={paperName(p)} className="block font-semibold text-blue hover:underline">
                     {mr ? "पहा" : "View"}
                   </a>
-                  <a href={fileHref(p)} download target="_blank" rel="noopener" className="mt-0.5 block font-semibold text-blue hover:underline">
+                  <a href={downloadHref(p)} download className="mt-0.5 block font-semibold text-blue hover:underline">
                     {mr ? "डाउनलोड" : "Download"}
                   </a>
                 </td>

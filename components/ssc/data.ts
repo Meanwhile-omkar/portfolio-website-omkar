@@ -34,6 +34,9 @@ export const PAPERS_REPO = "https://github.com/Meanwhile-omkar/ssc-board-papers"
 
 export const fileHref = (p: Paper) => p.external ?? PDF_PREFIX + p.path.split("/").map(encodeURIComponent).join("/");
 export const fileAbs = (p: Paper) => fileHref(p);
+// The Cloudflare Worker in front of the PDFs sends ?dl=1 as an attachment, so a plain link saves the file in
+// every browser (the `download` attribute alone is ignored across domains).
+export const downloadHref = (p: Paper) => (p.external ? p.external : `${fileHref(p)}?dl=1`);
 
 const SUBJ = Object.fromEntries(SUBJECTS.map((s) => [s.key, s]));
 
@@ -92,7 +95,7 @@ const yearLandings: Landing[] = pyqYears.map((y) => {
     slug: `ssc-board-paper-${y}`,
     group: "year",
     scope: { kind: "pyq", year: y },
-    title: `SSC Board Paper ${y} PDF Download – Maharashtra Board (All Subjects)`,
+    title: `SSC Board Question Paper ${y} PDF – Maharashtra Class 10, All Subjects`,
     description: `All ${n} official Maharashtra SSC (Class 10) board question papers of ${y}, free PDF with no ads and no login: Algebra, Geometry, Science 1 & 2, History, Geography, Marathi, Hindi, English and more${hasMr ? ", in English, Semi-English and Marathi medium" : ""}. दहावी बोर्ड प्रश्नपत्रिका ${y}.`,
     h1: { en: `SSC Board Paper ${y}`, mr: `दहावी बोर्ड प्रश्नपत्रिका ${y}` },
     intro: {
@@ -199,11 +202,11 @@ const otherLandings: Landing[] = [
     slug: "question-bank",
     group: "other",
     scope: { kind: "qbank" },
-    title: "SCERT Maharashtra Question Bank PDF – SSC Class 10 (English & Marathi Medium)",
-    description: "Official SCERT Maharashtra question bank for SSC (Class 10), 2022 and 2023: Maths, Science, History, Geography, English and Marathi, in English and Marathi medium. Free PDF download. दहावी प्रश्नपेढी SCERT.",
+    title: "SCERT Question Bank Class 10 SSC Maharashtra PDF – All Subjects, Free",
+    description: "Question bank for Class 10 SSC, published by SCERT Maharashtra: 16 chapter-wise PDFs for Maths (Algebra, Geometry), Science 1 & 2, History, Geography, English and Marathi, in English and Marathi medium. Free download, no login. दहावी प्रश्नपेढी SCERT.",
     h1: { en: "SCERT Maharashtra question bank (SSC)", mr: "SCERT दहावी प्रश्नपेढी" },
     intro: {
-      en: "Chapter-wise practice questions published by SCERT Maharashtra, in English and Marathi medium.",
+      en: "The official question bank for Class 10 (SSC) from SCERT Maharashtra: 16 PDFs of chapter-wise practice questions for Maths, Science, History, Geography, English and Marathi, in English and Marathi medium (2022 and 2023 editions).",
       mr: "SCERT महाराष्ट्रने प्रकाशित केलेली धडानिहाय सराव प्रश्नपेढी, इंग्रजी व मराठी माध्यमात.",
     },
   },
