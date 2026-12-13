@@ -77,7 +77,7 @@ const WORDS = [
   [/\b(kannada|kanada|kanadda|kannad)\b/g, "kannada"],
   [/\b(sami|semi|seme)(?:\s*-?\s*english)?\b/g, "semi"],
   [/\b(medium|meduim|madium|midium|maledium|med|madhyam|madhyama|mdhe|madhe|madhye|mediam)\b/g, "medium"],
-  [/\b(prelims?|prellims?|prilims?|preliminary|practice|practise|sarav|mock)\b/g, "prelim"],
+  [/\b(prelims?|prellims?|prilims?|premilis|premilies|premils?|prelium|preliminary|practice|practise|sarav|mock)\b/g, "prelim"],
   [/\b(question\s*bank|qbank|qb|prashnapedhi|prashnpedhi)\b/g, "qbank"],
   [/\b(model|predicted|prediction|sample|namuna)\b/g, "model"],
   [/\b(supplementary|supply|suppl?|july|re-?exam|purvani)\b/g, "supp"],
