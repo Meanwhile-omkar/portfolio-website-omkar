@@ -227,7 +227,7 @@ export default function TalkToMe({ lang, email }: { lang: Lang; email: string })
             </div>
 
             <input name="name" autoComplete="name" placeholder={w.name} aria-label={w.name} className={field} />
-            <textarea name="message" required minLength={3} rows={4} placeholder={w.msgPh} aria-label={w.msg} className={`${field} resize-y`} />
+            <textarea id="talk-message" name="message" required minLength={3} rows={4} placeholder={w.msgPh} aria-label={w.msg} className={`${field} resize-y`} />
 
             <fieldset>
               <legend className="label mb-2">{w.found}</legend>

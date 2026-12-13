@@ -5,6 +5,7 @@ import { useLenis } from "lenis/react";
 import { Tape } from "@/components/sketch/Paper";
 import { ALL, PAPERS_REPO, SEMI, downloadHref, fileHref, inMedium, langBase, paperName, type Paper, type Scope } from "./data";
 import { MEDIUMS, SUBJECTS, T, examLabel, variantLabel, type Lang } from "./i18n";
+import NoPapers from "./NoPapers";
 import TalkToMe from "./TalkToMe";
 import { track } from "./track";
 
@@ -199,10 +200,22 @@ const toggle = (set: string[], v: string) => (set.includes(v) ? set.filter((x) =
 // With "Pick several" switched on, taps add and remove instead (handy for a combined ZIP).
 const pick = (set: string[], v: string, several: boolean) => (several ? toggle(set, v) : set.length === 1 && set[0] === v ? [] : [v]);
 
+// The papers a view shows. The empty screen also uses it to count what each suggestion would show.
+function filterPapers(v: View): Paper[] {
+  const query = parseQuery(v.q);
+  return ALL.filter((p) => {
+    if (v.kinds.length && !v.kinds.includes(fkindOf(p))) return false;
+    if (v.mediums.length && !v.mediums.some((m) => inMedium(p, m))) return false;
+    if (v.subjects.length && !v.subjects.includes(p.subject) && !v.subjects.some((s) => BUNDLE[s] === p.subject)) return false;
+    if (v.years.length && !v.years.includes(String(p.year))) return false;
+    return !query || matchesQuery(p, query);
+  });
+}
+
 // ---- URL <-> view ----
 // ?type=board,supp &medium=marathi &subject=algebra,geometry &year=2025,2024 &q=…
 // Only values that differ from the page's starting view are written; an empty value (year=) means "all".
-type View = { kinds: string[]; mediums: string[]; subjects: string[]; years: string[]; q: string };
+export type View = { kinds: string[]; mediums: string[]; subjects: string[]; years: string[]; q: string };
 
 function defaultView(scope: Scope): View {
   return {
@@ -370,18 +383,7 @@ export default function SscLibrary({
     }
   }
 
-  const shown = useMemo(() => {
-    const query = parseQuery(q);
-    return ALL.filter((p) => {
-      if (kinds.length && !kinds.includes(fkindOf(p))) return false;
-      if (mediums.length && !mediums.some((m) => inMedium(p, m))) return false;
-      if (subjects.length && !subjects.includes(p.subject) && !subjects.some((s) => BUNDLE[s] === p.subject)) return false;
-      if (years.length && !years.includes(String(p.year))) return false;
-      if (!query) return true;
-      const s = SUBJ[p.subject];
-      return matchesQuery(p, query);
-    });
-  }, [kinds, mediums, subjects, years, q]);
+  const shown = useMemo(() => filterPapers({ kinds, mediums, subjects, years, q }), [kinds, mediums, subjects, years, q]);
 
   const semiOnly = mediums.length === 1 && mediums[0] === SEMI;
 
@@ -692,12 +694,22 @@ export default function SscLibrary({
           {/* The papers themselves, straight under the filters: no folders to open or back out of. */}
           <div ref={listRef} id="papers" className="mt-5 scroll-mt-20 border-t-2 border-dashed border-ink/15 pt-4 md:mt-7 md:pt-6">
             {!groups.length ? (
-              <div className="grid place-items-center gap-3 py-12 text-center">
-                <p className="font-note text-[19px] text-ink">{t.empty}</p>
-                <button type="button" onClick={reset} className="btn-ghost">
-                  {t.reset}
-                </button>
-              </div>
+              <NoPapers
+                view={{ kinds, mediums, subjects, years, q }}
+                qYears={[...(parseQuery(q)?.years ?? [])]}
+                lang={lang}
+                yearOptions={yearOptions}
+                find={filterPapers}
+                title={(v) => viewTitle(v, lang)}
+                apply={(v) => {
+                  setKinds(v.kinds);
+                  setMediums(v.mediums);
+                  setSubjects(v.subjects);
+                  setYears(v.years);
+                  setQ(v.q);
+                }}
+                reset={reset}
+              />
             ) : (
               <>
                 {(() => {
