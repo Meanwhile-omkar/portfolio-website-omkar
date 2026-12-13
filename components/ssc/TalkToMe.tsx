@@ -1,18 +1,24 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Tape } from "@/components/sketch/Paper";
-import type { Lang } from "./i18n";
+import { ALL, downloadHref, paperName, type Paper } from "./data";
+import { MEDIUMS, SUBJECTS, examLabel, type Lang } from "./i18n";
+import type { View } from "./SscLibrary";
 import { track } from "./track";
+import { matchPapers, understand } from "./understand";
 
 // Messages go to Omkar's inbox through FormSubmit (formsubmit.co): no backend or API key needed.
 // A Gmail or WhatsApp number is required for anything except a plain thank-you, so there is a way to reply.
 // Each message also says how the student found the page, which is the best signal of where visitors come from.
+// Half of all messages asked for papers that were already on the site ("Maths 1", "इतिहास 2023"), so while the
+// student types, the message is read like a search (understand.js) and matching papers show up under the box.
+// No topic is picked in advance: "Ask for a paper" used to be pre-selected and invited "send me the paper".
 
 const TOPICS = [
-  { key: "thanks", en: "Say thank you 💛", mr: "धन्यवाद म्हणायचे 💛" },
-  { key: "request", en: "Ask for a paper", mr: "प्रश्नपत्रिका हवी आहे" },
+  { key: "request", en: "A paper is missing", mr: "प्रश्नपत्रिका इथे नाही" },
   { key: "mistake", en: "Report a mistake", mr: "चूक कळवायची आहे" },
+  { key: "thanks", en: "Say thank you 💛", mr: "धन्यवाद म्हणायचे 💛" },
   { key: "other", en: "Something else", mr: "दुसरे काही" },
 ] as const;
 type Topic = (typeof TOPICS)[number]["key"];
@@ -30,15 +36,20 @@ const W = {
   en: {
     title: "Talk to me",
     intro:
-      "I'm Omkar. I put this together so nobody has to hunt for papers before the boards. Tell me what helped, what's missing, or what else you need. I read every message.",
+      "I'm Omkar. I put this together so nobody has to hunt for papers before the boards. Every paper on this page is free to download right now, so there's no need to ask me for one. Tell me what's missing, what's wrong, or what helped. I read every message.",
     about: "What's it about?",
     name: "Your name (optional)",
     reach: "Your Gmail or WhatsApp number",
-    reachNeed: "Needed so I can reply or send you the paper.",
+    reachNeed: "So I can reply to you.",
     reachOptional: "Your Gmail or WhatsApp number (optional)",
     reachBad: "Please enter a valid email or a 10-digit phone number, so I can reply to you.",
     msg: "Your message",
-    msgPh: "e.g. Please add Marathi medium prelim papers for Science 2…",
+    msgPh: "Type here. Mention a subject, medium or year and the matching papers on this page show up right below.",
+    hereH: (n: number) => (n === 1 ? "This paper is already here" : `${n} matching papers are already here`),
+    hereSub: "Free to download right now. No need to wait for my reply.",
+    hereAll: (n: number) => `See all ${n} →`,
+    hereStill: "Not what you need? Send the message and I'll reply.",
+    download: "Download",
     found: "How did you find this page? (optional)",
     send: "Send message",
     sending: "Sending…",
@@ -50,15 +61,20 @@ const W = {
   mr: {
     title: "माझ्याशी बोला",
     intro:
-      "मी ओंकार. बोर्ड परीक्षेपूर्वी कोणालाही प्रश्नपत्रिका शोधत बसावे लागू नये म्हणून हे बनवले आहे. काय उपयोगी पडले, काय नाही, किंवा अजून काय हवे आहे ते मला सांगा. मी प्रत्येक संदेश वाचतो.",
+      "मी ओंकार. बोर्ड परीक्षेपूर्वी कोणालाही प्रश्नपत्रिका शोधत बसावे लागू नये म्हणून हे बनवले आहे. या पानावरची प्रत्येक प्रश्नपत्रिका आत्ताच मोफत डाउनलोड करता येते, त्यासाठी मला विचारायची गरज नाही. काय नाही, काय चुकले, किंवा काय उपयोगी पडले ते मला सांगा. मी प्रत्येक संदेश वाचतो.",
     about: "कशाबद्दल आहे?",
     name: "तुमचे नाव (ऐच्छिक)",
     reach: "तुमचा Gmail किंवा WhatsApp नंबर",
-    reachNeed: "उत्तर देण्यासाठी किंवा प्रश्नपत्रिका पाठवण्यासाठी हे लागेल.",
+    reachNeed: "म्हणजे मी तुम्हाला उत्तर देऊ शकेन.",
     reachOptional: "तुमचा Gmail किंवा WhatsApp नंबर (ऐच्छिक)",
     reachBad: "कृपया योग्य ईमेल किंवा १० अंकी फोन नंबर लिहा, म्हणजे मी उत्तर देऊ शकेन.",
     msg: "तुमचा संदेश",
-    msgPh: "उदा. विज्ञान भाग २ च्या मराठी माध्यमाच्या सराव प्रश्नपत्रिका टाका…",
+    msgPh: "इथे लिहा. विषय, माध्यम किंवा वर्ष लिहिले तर या पानावरच्या जुळणाऱ्या प्रश्नपत्रिका लगेच खाली दिसतील.",
+    hereH: (n: number) => (n === 1 ? "ही प्रश्नपत्रिका इथेच आहे" : `जुळणाऱ्या ${n} प्रश्नपत्रिका इथेच आहेत`),
+    hereSub: "आत्ताच मोफत डाउनलोड करा. माझ्या उत्तराची वाट पाहायची गरज नाही.",
+    hereAll: (n: number) => `सर्व ${n} पहा →`,
+    hereStill: "हवे ते नाही? संदेश पाठवा, मी उत्तर देईन.",
+    download: "डाउनलोड",
     found: "हे पान तुम्हाला कसे सापडले? (ऐच्छिक)",
     send: "संदेश पाठवा",
     sending: "पाठवत आहे…",
@@ -79,9 +95,43 @@ function contactKind(v: string): "email" | "phone" | null {
   return null;
 }
 
-export default function TalkToMe({ lang, email }: { lang: Lang; email: string }) {
+const SUBJ = Object.fromEntries(SUBJECTS.map((s) => [s.key, s]));
+const SHOW = 4; // papers listed under the message box; "See all" opens the rest in the list above
+
+type Here = { key: string; view: View; papers: Paper[] };
+
+export default function TalkToMe({ lang, email, onShow }: { lang: Lang; email: string; onShow?: (v: View) => void }) {
   const w = W[lang];
-  const [topic, setTopic] = useState<Topic>("request");
+  const [topic, setTopic] = useState<Topic | null>(null);
+  const [msg, setMsg] = useState("");
+  const [here, setHere] = useState<Here | null>(null);
+  const seen = useRef(new Set<string>());
+  // Read the message like a search, a moment after the student stops typing.
+  useEffect(() => {
+    const id = setTimeout(() => {
+      if (msg.trim().length < 3) return setHere(null);
+      const r = understand(msg, ALL);
+      const papers = r.understood ? (matchPapers(ALL, r.view) as Paper[]) : [];
+      if (!papers.length) return setHere(null);
+      const key = JSON.stringify(r.view);
+      setHere({ key, view: r.view, papers });
+      if (!seen.current.has(key)) {
+        seen.current.add(key);
+        track("form_instant_match", { count: papers.length, f_medium: r.view.mediums.join(","), f_subject: r.view.subjects.join(","), f_year: r.view.years.join(",") });
+      }
+    }, 450);
+    return () => clearTimeout(id);
+  }, [msg]);
+  // "Ask me to find this paper" on the empty-results screen fills in the message.
+  useEffect(() => {
+    const on = (e: Event) => {
+      setMsg((m) => (m.trim() ? m : String((e as CustomEvent).detail ?? "")));
+      setTopic("request");
+    };
+    window.addEventListener("ssc-ask", on);
+    return () => window.removeEventListener("ssc-ask", on);
+  }, []);
+  const top = useMemo(() => here?.papers.slice(0, SHOW) ?? [], [here]);
   const [found, setFound] = useState<string>("");
   const [reach, setReach] = useState("");
   const [reachErr, setReachErr] = useState(false);
@@ -102,7 +152,7 @@ export default function TalkToMe({ lang, email }: { lang: Lang; email: string })
     const kind = reach.trim() ? contactKind(reach) : null;
     if ((needReach && !kind) || (reach.trim() && !kind)) {
       setReachErr(true);
-      track("form_contact_missing", { form_topic: topic });
+      track("form_contact_missing", { form_topic: topic ?? "none" });
       document.getElementById("talk-reach")?.focus();
       return;
     }
@@ -114,11 +164,13 @@ export default function TalkToMe({ lang, email }: { lang: Lang; email: string })
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify({
-          _subject: `SSC papers page: ${topicEn}${kind ? ` (reply to ${reach.trim()})` : ""}`,
+          _subject: `SSC papers page: ${topicEn ?? "Message"}${kind ? ` (reply to ${reach.trim()})` : ""}`,
           _template: "table",
           _captcha: "false",
           ...(kind === "email" ? { _replyto: reach.trim() } : {}),
-          topic: topicEn,
+          topic: topicEn ?? "(not picked)",
+          // What the form showed while they typed: "12 shown" means the papers were already on the site.
+          shown_matches: here ? `${here.papers.length} shown` : "none",
           name: f.get("name") || "(not given)",
           reply_to: reach.trim() ? `${reach.trim()} (${kind})` : "(not given)",
           message: f.get("message"),
@@ -131,7 +183,7 @@ export default function TalkToMe({ lang, email }: { lang: Lang; email: string })
       const data = await res.json().catch(() => ({}));
       const ok = res.ok && String(data.success) !== "false";
       setState(ok ? "ok" : "fail");
-      track(ok ? "form_sent" : "form_failed", { form_topic: topic, found_via: found || undefined });
+      track(ok ? "form_sent" : "form_failed", { form_topic: topic ?? "none", found_via: found || undefined, count: here?.papers.length ?? 0 });
     } catch {
       setState("fail");
     }
@@ -167,7 +219,7 @@ export default function TalkToMe({ lang, email }: { lang: Lang; email: string })
             onFocusCapture={() => {
               if (!started) {
                 setStarted(true);
-                track("form_started", { form_topic: topic });
+                track("form_started", { form_topic: topic ?? "none" });
               }
             }}
             noValidate
@@ -183,7 +235,7 @@ export default function TalkToMe({ lang, email }: { lang: Lang; email: string })
                     type="button"
                     aria-pressed={topic === t.key}
                     onClick={() => {
-                      setTopic(t.key);
+                      setTopic(topic === t.key ? null : t.key);
                       setReachErr(false);
                     }}
                     className={`rounded-full border-2 px-3.5 py-1.5 text-[14px] font-medium transition-all ${
@@ -227,7 +279,66 @@ export default function TalkToMe({ lang, email }: { lang: Lang; email: string })
             </div>
 
             <input name="name" autoComplete="name" placeholder={w.name} aria-label={w.name} className={field} />
-            <textarea id="talk-message" name="message" required minLength={3} rows={4} placeholder={w.msgPh} aria-label={w.msg} className={`${field} resize-y`} />
+            <textarea
+              id="talk-message"
+              name="message"
+              required
+              minLength={3}
+              rows={4}
+              value={msg}
+              onChange={(e) => setMsg(e.target.value)}
+              placeholder={w.msgPh}
+              aria-label={w.msg}
+              className={`${field} resize-y`}
+            />
+
+            {here && (
+              // data-clarity-unmask: paper names are not private (the form itself stays masked)
+              <div className="rounded-2xl border-2 border-ink bg-white p-3 shadow-[3px_3px_0_#1bc47d]" aria-live="polite" data-clarity-unmask="true">
+                <p className="font-marker text-[22px] leading-tight text-ink">✨ {w.hereH(here.papers.length)}</p>
+                <p className="mt-0.5 text-[13px] text-ink-soft">{w.hereSub}</p>
+                <ul className="mt-2.5 grid gap-1.5">
+                  {top.map((p) => {
+                    const s = SUBJ[p.subject];
+                    const med = p.medium ? MEDIUMS.find((m) => m.key === p.medium)?.[lang] : p.variant;
+                    const when = p.kind === "pyq" ? examLabel(p.exam ?? String(p.year), lang) : p.kind === "prelim" ? p.title.split(" - ")[0] : (p.exam ?? "");
+                    return (
+                      <li key={p.path} className="flex items-center gap-2 rounded-xl border-2 border-ink/10 py-1.5 pl-2.5 pr-1.5">
+                        <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: s?.color ?? "#ffc700" }} aria-hidden />
+                        <span className="min-w-0 flex-1 leading-tight">
+                          <span className="block text-[14px] font-semibold text-ink">{s?.[lang] ?? p.subject}</span>
+                          <span className="block text-[12px] text-ink-soft">{[when, med].filter(Boolean).join(" · ")}</span>
+                        </span>
+                        <a
+                          href={downloadHref(p)}
+                          download
+                          onClick={() => track("form_instant_download", { content_id: p.path })}
+                          className="shrink-0 rounded-lg bg-ink px-2.5 py-1.5 text-[12px] font-semibold text-white hover:bg-blue"
+                          aria-label={`${w.download}: ${paperName(p)}`}
+                        >
+                          ⬇ {w.download}
+                        </a>
+                      </li>
+                    );
+                  })}
+                </ul>
+                <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1">
+                  {onShow && here.papers.length > SHOW && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        track("form_instant_all", { count: here.papers.length });
+                        onShow(here.view);
+                      }}
+                      className="btn-blue !px-4 !py-1.5 !text-[14px]"
+                    >
+                      {w.hereAll(here.papers.length)}
+                    </button>
+                  )}
+                  <span className="text-[12px] text-ink-soft">{w.hereStill}</span>
+                </div>
+              </div>
+            )}
 
             <fieldset>
               <legend className="label mb-2">{w.found}</legend>

@@ -190,7 +190,8 @@ export default function NoPapers({
   function ask() {
     track("empty_ask", { why });
     const box = document.getElementById("talk-message") as HTMLTextAreaElement | null;
-    if (box && !box.value.trim()) box.value = w.askText(title(view));
+    // The form owns its text (React state), so it fills itself in from this event.
+    window.dispatchEvent(new CustomEvent("ssc-ask", { detail: w.askText(title(view)) }));
     document.getElementById("talk")?.scrollIntoView({ behavior: "smooth", block: "start" });
     setTimeout(() => box?.focus({ preventScroll: true }), 700);
   }

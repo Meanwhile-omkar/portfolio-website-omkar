@@ -234,6 +234,8 @@ const ALLOWED: Record<keyof typeof URL_KEYS, string[]> = {
   subjects: FILTER_SUBJECTS.map((s) => s.key),
   years: [...new Set(ALL.map((p) => String(p.year)))],
 };
+// Campaign and click tags that are kept in the URL (see the replaceState effect).
+const TAG = /^(utm_\w+|gclid|gbraid|wbraid|fbclid|srsltid)$/;
 const same = (a: string[], b: string[]) => a.length === b.length && [...a].sort().join() === [...b].sort().join();
 
 function viewToQuery(v: View, d: View) {
@@ -345,7 +347,10 @@ export default function SscLibrary({
   }, [defaults]);
   useEffect(() => {
     if (!hydrated) return;
-    const qs = viewToQuery({ kinds, mediums, subjects, years, q }, defaults);
+    // Campaign tags (?utm_source=chatgpt.com, gclid…) stay in the address: GA4, Clarity and the contact form read
+    // them after this runs. They used to be wiped here, so AI-assistant visits were counted as "direct".
+    const tags = [...new URLSearchParams(location.search)].filter(([k]) => TAG.test(k));
+    const qs = [viewToQuery({ kinds, mediums, subjects, years, q }, defaults), new URLSearchParams(tags).toString()].filter(Boolean).join("&");
     const next = location.pathname + (qs ? `?${qs}` : "");
     if (next !== location.pathname + location.search || location.hash) history.replaceState(null, "", next);
   }, [hydrated, kinds, mediums, subjects, years, q, defaults]);
@@ -368,7 +373,10 @@ export default function SscLibrary({
   );
   // Share this exact view: the phone's share sheet when there is one, otherwise copy the link.
   async function share() {
-    const url = location.href;
+    // Shared links leave the campaign tags behind, so a friend's visit is not counted as ChatGPT's.
+    const u = new URL(location.href);
+    for (const k of [...u.searchParams.keys()]) if (TAG.test(k)) u.searchParams.delete(k);
+    const url = u.toString().replace(/%2C/g, ",");
     track("share_view");
     try {
       if (navigator.share && matchMedia("(pointer: coarse)").matches) {
@@ -807,7 +815,19 @@ export default function SscLibrary({
           </div>
         </div>
 
-        <TalkToMe lang={lang} email={email} />
+        <TalkToMe
+          lang={lang}
+          email={email}
+          onShow={(v) => {
+            setKinds(v.kinds);
+            setMediums(v.mediums);
+            setSubjects(v.subjects);
+            setYears(v.years);
+            setQ("");
+            if ((["kinds", "mediums", "subjects", "years"] as const).some((k) => v[k].length > 1)) setSeveral(true);
+            setTimeout(() => showPapersRef.current?.(), 120);
+          }}
+        />
         <p className="mt-10 max-w-3xl text-[13px] leading-relaxed text-ink-faint">{t.credits}</p>
       </section>
     </div>
