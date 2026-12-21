@@ -68,3 +68,6 @@ assets-src/
 
 # Search Console verification file must be deployed (the rule above ignores *.html)
 !public/google*.html
+
+# Cloudflare Wrangler local state (dev builds, temp files)
+.wrangler/
