@@ -61,8 +61,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <div hidden dangerouslySetInnerHTML={{ __html: `<!--${CONTRACT}-->` }} />
         <CanvasGlow />
         <SmoothScroll>{children}</SmoothScroll>
-        {/* Vercel Web Analytics: page views, referrers, countries. No cookies. Turn on in Vercel → Analytics. */}
-        <Analytics />
+        {/* Vercel Web Analytics: page views, referrers, countries. No cookies. Only works when hosted on Vercel,
+            so the Cloudflare build (STATIC_EXPORT=1) leaves it out. */}
+        {process.env.STATIC_EXPORT !== "1" && <Analytics />}
         {/* Google Tag Manager: loads on every page. GA4 itself is configured inside the GTM container. */}
         <Script id="gtm" strategy="afterInteractive">{`
 window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}

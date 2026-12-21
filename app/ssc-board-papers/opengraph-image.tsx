@@ -1,5 +1,8 @@
 import { ImageResponse } from "next/og";
 
+// Made once at build time, so the site can also be served as plain files.
+export const dynamic = "force-static";
+
 // Link preview for WhatsApp / Telegram / Google: how the page looks when students share it.
 export const alt = "Maharashtra SSC board question papers 2019–2026, free PDFs";
 export const size = { width: 1200, height: 630 };

@@ -1,4 +1,7 @@
 import type { MetadataRoute } from "next";
+
+// Made once at build time, so the site can also be served as plain files.
+export const dynamic = "force-static";
 import { SITE_URL } from "@/lib/site";
 import { LANDINGS, langPath, type Landing } from "@/components/ssc/data";
 

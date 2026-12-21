@@ -1,0 +1,26 @@
+// The whole site (portfolio + SSC papers) as static files on Cloudflare Workers.
+// Build with `npm run build:cloudflare`, then deploy from this folder with `npx wrangler deploy`.
+// Requests for static files are free and unlimited; worker.js only runs for the old-link redirects listed below.
+{
+  "name": "omkarharyan-site",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "../out",
+    "binding": "ASSETS",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page",
+    "run_worker_first": [
+      "/ssc-board-papers/pdf/*",
+      "/ssc-boards-pyqs",
+      "/ssc-boards-pyqs/*",
+      "/googlea3c35fb1852a34fc.html",
+      "/ssc-board-papers/opengraph-image"
+    ]
+  },
+  // The domain's DNS is on Cloudflare and this hostname is proxied (orange cloud), so a route is enough:
+  // no DNS change. Removing this route sends traffic back to the CNAME target (Vercel).
+  "routes": [{ "pattern": "omkarharyan.paperkitelabs.com/*", "zone_name": "paperkitelabs.com" }],
+  "workers_dev": true,
+  "observability": { "enabled": true }
+}
